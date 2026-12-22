@@ -1,0 +1,9 @@
+{
+  "type": "module",
+  "scripts": {
+    "seeds": "node core/database.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
+  }
+}
