@@ -218,10 +218,10 @@ const functions = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: 'Lucas',
-          username: 'lucas_pe',
-          email: 'lucas@email.com',
-          password: 'lucas123',
+          name: 'User',
+          username: 'Name',
+          email: 'user@email.com',
+          password: 'user123',
         })
       }
     );

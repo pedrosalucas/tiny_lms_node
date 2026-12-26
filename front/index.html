@@ -64,9 +64,9 @@
 
     <form id="login">
       <label for="email">Email</label>
-      <input type="email" id="email" name="email" value="lucas@email.com" />
+      <input type="email" id="email" name="email" value="user@email.com" />
       <label for="password">Senha</label>
-      <input type="password" id="password" name="password" value="lucas123" />
+      <input type="password" id="password" name="password" value="user123" />
       <button>Logar</button>
     </form>
 
@@ -94,7 +94,7 @@
       });
 
       async function autenticado() {
-        const response = await fetch('/segura');
+        const response = await fetch('/auth/session');
         const body = await response.json();
         result.innerText = JSON.stringify(body, null, 2);
       }
