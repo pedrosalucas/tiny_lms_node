@@ -27,12 +27,12 @@ export class AuthMiddleware extends CoreProvider {
     res.setHeader('Vary', 'Cookie');
     const sid = req.cookies[COOKIE_SID_KEY];
 
-    if(!sid) throw new RouteError(401, 'não autorisado');
+    if(!sid) throw new RouteError(401, 'não autorizado');
 
     const { valid, cookie, session } = this.session.validate(sid);
     res.setCookie(cookie);
 
-    if(!valid || !session) throw new RouteError(401, 'não autorisado');
+    if(!valid || !session) throw new RouteError(401, 'não autorizado');
     if(!roleCheck(role, session.role)) {
       throw new RouteError(403, 'sem permissão');
     };

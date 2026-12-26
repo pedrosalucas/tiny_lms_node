@@ -3,10 +3,12 @@ import { RouteError } from '../../core/utils/route-error.ts';
 import { AuthQuery, type UserData } from './query.ts';
 import { authTables } from './tables.ts';
 import { COOKIE_SID_KEY, SessionService } from './services/session.ts';
+import { AuthMiddleware } from './middleware/auth.ts';
 
 export class AuthApi extends Api {
   query = new AuthQuery(this.db);
   session = new SessionService(this.core);
+  auth = new AuthMiddleware(this.core);
   
   handlers = {
     postUser: (req, res) => {
@@ -37,20 +39,22 @@ export class AuthApi extends Api {
       res.status(200).json('Teste');
     },
     getSession: (req, res) => {
-      const sid = req.cookies[COOKIE_SID_KEY];
+      if(!req.session) throw new RouteError(401, 'não autorizado');
 
-      if(!sid) throw new RouteError(401, 'não autorisado');
-
-      const { valid, cookie, session } = this.session.validate(sid);
-      res.setCookie(cookie);
-
-      if(!valid || !session) throw new RouteError(401, 'não autorisado');
-    
-      const user = this.query.selectUserById(session.userId);
+      const user = this.query.selectUserById(req.session.userId);
 
       res.setHeader('Cache-Control', 'private, no-store');
       res.setHeader('Vary', 'Cookie');
-      res.status(200).json({ name: user?.name, email: user?.email, userRole: session.role });
+      res.status(200).json({ name: user?.name, email: user?.email, userRole: user?.role });
+    },
+    deleteSession: (req, res) => {
+      const sid = req.cookies[COOKIE_SID_KEY];
+      const { cookie } = this.session.invalidate(sid);
+
+      res.setCookie(cookie);
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('Vary', 'Cookie');
+      res.status(204).json({ title: 'logout' });
     },
   } satisfies Api['handlers'];
 
@@ -61,6 +65,11 @@ export class AuthApi extends Api {
   routes(): void {
     this.router.post('/auth/user', this.handlers.postUser);
     this.router.post('/auth/login', this.handlers.postLogin);
-    this.router.get('/auth/session', this.handlers.getSession);
+    this.router.get(
+      '/auth/session',
+      this.handlers.getSession,
+      [this.auth.guard('user')]
+    );
+    this.router.delete('/auth/logout', this.handlers.deleteSession);
   };
 };
