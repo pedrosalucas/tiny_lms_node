@@ -3,9 +3,11 @@ import { Api } from '../../core/utils/abstract.ts';
 import { RouteError } from '../../core/utils/route-error.ts';
 import { LmsQuery } from './query.ts';
 import { lmsTables } from './tables.ts';
+import { AuthMiddleware } from '../auth/middleware/auth.ts';
 
 export class LmsApi extends Api {
   query = new LmsQuery(this.db);
+  auth = new AuthMiddleware(this.core);
 
   handlers = {
     postCourse: (req, res) => {
@@ -46,10 +48,11 @@ export class LmsApi extends Api {
 
       if(!course) throw new RouteError(404, "Curso não encontrado!");
 
-      const userEmail = 'lucas@email.com'
       let completed: Record<string, SQLOutputValue>[] = [];
-      if(userEmail) {
-        completed = this.query.selectLessonsCompleted(slug, userEmail);
+      if(req.session ) {
+        completed = this.query.selectLessonsCompleted(
+          slug, req.session.userId
+        );
       };
 
       res.status(200).json({ course, completed });
@@ -149,7 +152,11 @@ export class LmsApi extends Api {
   routes(): void {
     this.router.post('/lms/course', this.handlers.postCourse);
     this.router.post('/lms/lesson', this.handlers.postLesson);
-    this.router.get('/lms/course/:slug', this.handlers.getCourse);
+    this.router.get(
+      '/lms/course/:slug',
+      this.handlers.getCourse,
+      [this.auth.optional]
+    );
     this.router.get('/lms/courses', this.handlers.getCourses);
     this.router.get('/lms/lessons', this.handlers.getLessons);
     this.router.get('/lms/lesson/:courseSlug/:lessonSlug', this.handlers.getLesson);

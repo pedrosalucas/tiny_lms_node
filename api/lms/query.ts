@@ -129,15 +129,15 @@ export class LmsQuery extends Query {
   };
 
   selectLessonsCompleted(
-    courseSlug: string, userEmail:string
+    courseSlug: string, userId: number
   ): Record<string, SQLOutputValue>[] {
     return this.db.prepare(/*sql*/`
       SELECT "lesson_id", "completed"
       FROM "lessons_completed"
       WHERE
-        "user_id" = (SELECT "id" FROM "users" WHERE "email" = ?) AND
+        "user_id" = (SELECT "id" FROM "users" WHERE "id" = ?) AND
         "course_id" = (SELECT "id" FROM "courses" WHERE "slug" = ?)
-    `).all(userEmail, courseSlug);
+    `).all(userId, courseSlug);
   };
 
   deleteLessonsCompleted(

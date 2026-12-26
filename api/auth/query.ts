@@ -1,7 +1,7 @@
 import { type StatementResultingChanges } from "node:sqlite";
 import { Query } from "../../core/utils/abstract.ts";
 
-type UserRole = 'user' | 'editor' | 'admin';
+export type UserRole = 'user' | 'editor' | 'admin';
 
 export type UserData = {
   id: number;
@@ -74,7 +74,7 @@ export class AuthQuery extends Query {
   selectUserRole(userId: number) {
     return this.db.query(/*sql*/`
       SELECT "role" FROM "users" WHERE "id" = ?
-    `).get(userId);
+    `).get(userId) as { role: UserRole} | undefined;
   };
 
   selectUserById(userId: number) {

@@ -1,5 +1,6 @@
 import { type IncomingMessage } from 'node:http';
 import { parseCookies } from '../utils/parse-cookies.ts';
+import { type UserRole } from '../../api/auth/query.ts'
 
 export interface CustomRequest extends IncomingMessage {
   pathname: string;
@@ -8,6 +9,9 @@ export interface CustomRequest extends IncomingMessage {
   params: Record<string, string>;
   userIp: string; 
   cookies: Record<string, string | undefined>;
+  session: {
+    userId: number; role: UserRole; expiresMs: number
+  } | null;
 };
 
 export async function customRequest(request: IncomingMessage) {
@@ -24,6 +28,8 @@ export async function customRequest(request: IncomingMessage) {
   req.userIp = req.socket.remoteAddress || '127.0.0.1';
   // Cookies Parsing
   req.cookies = parseCookies(req.headers.cookie);
+  // Session Pariong
+  req.session = null;
 
   return req;
 };
