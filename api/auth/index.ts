@@ -2,7 +2,7 @@ import { Api } from '../../core/utils/abstract.ts';
 import { RouteError } from '../../core/utils/route-error.ts';
 import { AuthQuery, type UserData } from './query.ts';
 import { authTables } from './tables.ts';
-import { SessionService } from './services/session.ts';
+import { COOKIE_SID_KEY, SessionService } from './services/session.ts';
 
 export class AuthApi extends Api {
   query = new AuthQuery(this.db);
@@ -13,7 +13,7 @@ export class AuthApi extends Api {
       const { name, username, email, password } = req.body;
       const passwordHash = password;
       const writeResult = this.query.insertUser(
-        { name, username, email, role: 'user', passwordHash }
+        { name, username, email, role: 'user', password_hash: passwordHash }
       );
 
       if(writeResult.changes === 0) throw new RouteError(400, 'Erro ao criar Usuário');
@@ -24,17 +24,33 @@ export class AuthApi extends Api {
       const { email, password } = req.body;
 
       const user = this.db.query(/*sql*/`
-        SELECT "id", "password_hash" AS 'passwordHash' FROM "users" WHERE "email" = ?
-      `).get(email) as Pick<UserData, 'id' | 'passwordHash'> | undefined ;
+        SELECT "id", "password_hash" FROM "users" WHERE "email" = ?
+      `).get(email) as Pick<UserData, 'id' | 'password_hash'> | undefined ;
 
-      if(!user || password !== user.passwordHash) throw new RouteError(404, "Email ou Senha incorretos");
+      if(!user || password !== user.password_hash) throw new RouteError(422, "Email ou Senha incorretos");
 
       const { cookie } = await this.session.create(
         user.id, req.userIp, req.headers['user-agent'] ?? ''
       );
 
-      res.setCoookie(cookie);
+      res.setCookie(cookie);
       res.status(200).json('Teste');
+    },
+    getSession: (req, res) => {
+      const sid = req.cookies[COOKIE_SID_KEY];
+
+      if(!sid) throw new RouteError(401, 'não autorisado');
+
+      const { valid, cookie, session } = this.session.validate(sid);
+      res.setCookie(cookie);
+
+      if(!valid || !session) throw new RouteError(401, 'não autorisado');
+    
+      const user = this.query.selectUserById(session.userId);
+
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('Vary', 'Cookie');
+      res.status(200).json({ name: user?.name, email: user?.email, userRole: session.role });
     },
   } satisfies Api['handlers'];
 
@@ -45,5 +61,6 @@ export class AuthApi extends Api {
   routes(): void {
     this.router.post('/auth/user', this.handlers.postUser);
     this.router.post('/auth/login', this.handlers.postLogin);
+    this.router.get('/auth/session', this.handlers.getSession);
   };
 };

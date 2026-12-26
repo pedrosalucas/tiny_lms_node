@@ -1,4 +1,4 @@
-import { type SQLOutputValue, type StatementResultingChanges } from "node:sqlite";
+import { type StatementResultingChanges } from "node:sqlite";
 import { Query } from "../../core/utils/abstract.ts";
 
 type UserRole = 'user' | 'editor' | 'admin';
@@ -9,7 +9,7 @@ export type UserData = {
   username: string;
   email: string;
   role: UserRole;
-  passwordHash: string;
+  password_hash: string;
   created: string;
   updated: string;
 };
@@ -17,28 +17,30 @@ export type UserData = {
 type UserCreate = Omit<UserData, 'id' | 'created' | 'updated'>;
 
 export type SessionData = {
-  sidHash: Buffer;
-  userId: number;
-  expiresMs: number;
+  sid_hash: Buffer;
+  user_id: number;
+  expires: number;
   ip: string;
-  userAgent: string;
+  user_agent: string;
   created: string;
   revoked: number;
 };
 
-type SessionCreate = Omit<SessionData, | 'created' | 'revoked'>;
+type SessionCreate = Omit<SessionData, | 'created' | 'revoked' | 'expires'> & {
+  expiresMs: number;
+}
 
 export class AuthQuery extends Query {
-  insertUser({name, username, email, role, passwordHash}: UserCreate) {
+  insertUser({name, username, email, role, password_hash}: UserCreate) {
     return this.db.query(/*sql*/`
       INSERT OR IGNORE INTO "users"
       ("name", "username", "email", "role", "password_hash")
       VALUES (?, ?, ?, ?, ?)
-    `).run(name, username, email, role, passwordHash);
+    `).run(name, username, email, role, password_hash);
   };
 
   insertSession(
-    { sidHash, userId, expiresMs, ip, userAgent }: SessionCreate
+    { sid_hash, user_id, expiresMs, ip, user_agent }: SessionCreate
   ) {
     return this.db.query(/*sql*/`
       INSERT OR IGNORE INTO "sessions"
@@ -46,6 +48,38 @@ export class AuthQuery extends Query {
       VALUES (
         ?, ?, ?, ?, ?
       )
-    `).run(sidHash, userId, ip, userAgent, Math.floor(expiresMs/1000));
+    `).run(sid_hash, user_id, ip, user_agent, Math.floor(expiresMs/1000));
+  };
+
+  selectSession(sidHash: Buffer) {
+    return this.db.query(/*sql*/`
+      SELECT "s".*, "s"."expires" * 1000 AS 'expiresMs'
+      FROM "sessions" AS 's'
+      WHERE "sid_hash" = ?
+    `).get(sidHash) as (SessionData & { expires_ms: number }) | undefined;
+  };
+
+  revokeSession(key: 'sid_hash' | 'user_id', sidHash: Buffer): StatementResultingChanges {
+    return this.db.query(/*sql*/`
+      UPDATE "sessions" SET "revoked" = 1 WHERE ${key} = ?
+    `).run(sidHash);
+  };
+
+  updateSessionExpires(sidHash: Buffer, expiresMs: number): StatementResultingChanges {
+    return this.db.query(/*sql*/`
+      UPDATE "sessions" SET "expires" = ? WHERE "sid_hash"= ?
+    `).run(Math.floor(expiresMs/1000), sidHash);
+  };
+
+  selectUserRole(userId: number) {
+    return this.db.query(/*sql*/`
+      SELECT "role" FROM "users" WHERE "id" = ?
+    `).get(userId);
+  };
+
+  selectUserById(userId: number) {
+    return this.db.query(/*sql*/`
+      SELECT * FROM "users" WHERE "id" = ?
+    `).get(userId);
   };
 };

@@ -3,7 +3,7 @@ import { type ServerResponse } from "node:http";
 export interface CustomResponse extends ServerResponse {
   status: (code: number) => CustomResponse;
   json: (value: any) => void;
-  setCoookie: (cookie: string) => void;
+  setCookie: (cookie: string) => void;
 };
 
 export function customResponse(response: ServerResponse) {
@@ -24,7 +24,7 @@ export function customResponse(response: ServerResponse) {
     }
   };
 
-  res.setCoookie = (cookie) => {
+  res.setCookie = (cookie) => {
     const current = res.getHeader('Set-Cookie');
 
     if (current === undefined) {
