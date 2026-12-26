@@ -3,7 +3,6 @@ import { Api } from '../../core/utils/abstract.ts';
 import { RouteError } from '../../core/utils/route-error.ts';
 import { LmsQuery } from './query.ts';
 import { lmsTables } from './tables.ts';
-import { Certificate } from 'node:crypto';
 
 export class LmsApi extends Api {
   query = new LmsQuery(this.db);
@@ -57,7 +56,6 @@ export class LmsApi extends Api {
     },
     getCourses: (req, res) => {
       const courses = this.query.selectCourses();
-      console.log(courses)
 
       if(!courses) throw new RouteError(404, "Cursos não encontrado!");
 
@@ -65,7 +63,6 @@ export class LmsApi extends Api {
     },
     getLessons: (req, res) => {
       const lessons = this.query.selectLessons();
-      console.log(lessons)
 
       if(!lessons) throw new RouteError(404, "Cursos não encontrado!");
 
@@ -73,7 +70,6 @@ export class LmsApi extends Api {
     },
     getLesson: (req, res) => {
       const { courseSlug, lessonSlug } = req.params;
-      console.log(courseSlug, lessonSlug);
       const lesson = this.query.selectLesson(courseSlug, lessonSlug);
       const lessonNav = this.query.selectLessonNav(courseSlug, lessonSlug);
 
@@ -119,7 +115,6 @@ export class LmsApi extends Api {
     },
     resetCourse: (req, res) => {
       const { courseSlug, userEmail } = req.body;
-      console.log(courseSlug, userEmail);
       
       const writeResult = this.query.deleteLessonsCompleted(
         courseSlug, userEmail

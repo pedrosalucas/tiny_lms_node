@@ -25,8 +25,5 @@ export async function customRequest(request: IncomingMessage) {
   // Cookies Parsing
   req.cookies = parseCookies(req.headers.cookie);
 
-  console.log(`Request: ${req.method} ${req.pathname}`);
-  console.log(`Query: ${req.query} / Body: ${req.body}`);
-
   return req;
 };
